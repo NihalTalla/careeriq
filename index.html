@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareerIQ — Your AI Career Co-Pilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="modal-overlay" id="api-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="api-modal-title">
+      <button class="modal-close" aria-label="Close" id="close-api-modal">×</button>
+      <p class="eyebrow">API setup</p>
+      <h2 id="api-modal-title">Connect Gemini for live generation</h2>
+      <p class="modal-copy">
+        Add your Gemini API key to unlock company research, interview prep, resume tailoring, and job discovery.
+        Your key stays in <strong>this browser only</strong>.
+      </p>
+      <div class="modal-row">
+        <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" />
+        <button class="btn-primary btn-small" id="save-api-key">Save key</button>
+      </div>
+      <p class="modal-hint">Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>.</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">Career<span>IQ</span></span>
+      <span class="brand-sub">One place for your job search</span>
+    </div>
+
+    <nav class="tabs" aria-label="Product sections">
+      <button class="tab active" data-page="research">Company Research</button>
+      <button class="tab" data-page="prep">Interview Prep</button>
+      <button class="tab" data-page="resume">Resume Tailor</button>
+      <button class="tab" data-page="jobs">Find Jobs</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="api-pill memory-badge" id="memory-badge">Memory idle</span>
+      <button class="api-pill" id="reset-memory-btn">↺ Reset memory</button>
+      <button class="api-pill" id="api-status">⚡ Connect API</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">AI career platform</p>
+        <h1>Research the company, prep questions, tailor your resume, and find the job.</h1>
+        <p class="hero-text">
+          CareerIQ brings the entire application loop into one focused workspace — from company intel and interview strategy to ATS-friendly resume tailoring and smart job discovery.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" id="jump-to-start">Start with company research</button>
+          <button class="btn-secondary" id="open-api-modal">Set up API</button>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <div class="panel-card accent">
+          <span>Workflow</span>
+          <strong>Research → Practice → Tailor → Apply</strong>
+          <p>Everything in one loop, so every step informs the next.</p>
+        </div>
+        <div class="panel-card" id="memory-summary">
+          <span>Saved locally</span>
+          <strong>API key & preferences</strong>
+          <p>Keep your setup in the browser and return where you left off.</p>
+        </div>
+        <div class="panel-card" id="proactive-recs">
+          <span>Recommended now</span>
+          <strong>Proactive suggestions</strong>
+          <p id="proactive-list" class="small-copy">No recommendations yet — run a search or save jobs to get proactive matches.</p>
+        </div>
+        <div class="panel-card">
+          <span>Smart context</span>
+          <strong>Role + company + location</strong>
+          <p>Shared inputs power the entire platform to cut repetitive typing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="context-strip">
+      <div class="context-field">
+        <label for="shared-role">Target role</label>
+        <input id="shared-role" type="text" placeholder="e.g. Product Designer, Backend Engineer" />
+      </div>
+      <div class="context-field">
+        <label for="shared-company">Company</label>
+        <input id="shared-company" type="text" placeholder="e.g. Google, Stripe, a startup" />
+      </div>
+      <div class="context-field">
+        <label for="shared-location">Location</label>
+        <input id="shared-location" type="text" placeholder="e.g. Remote, Bangalore, New York" />
+      </div>
+      <div class="context-field">
+        <label for="shared-seniority">Seniority</label>
+        <select id="shared-seniority">
+          <option value="entry">Entry / Fresher</option>
+          <option value="junior">Junior</option>
+          <option value="mid" selected>Mid-level</option>
+          <option value="senior">Senior</option>
+          <option value="lead">Lead / Manager</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="page active" id="page-research">
+      <div class="page-grid">
+        <aside class="sidebar">
+          <div class="card">
+            <h2>Company research</h2>
+            <p>Pull together positioning, culture signals, product themes, interview style, and a quick application strategy.</p>
+          </div>
+
+          <div class="card">
+            <label class="field-label" for="research-focus">Research focus</label>
+            <textarea id="research-focus" rows="4" placeholder="e.g. culture, product direction, recent news, values, competitors"></textarea>
+          </div>
+
+          <div class="chip-group">
+            <button class="chip sel" data-type="culture">Culture</button>
+            <button class="chip sel" data-type="news">Recent news</button>
+            <button class="chip sel" data-type="products">Products</button>
+            <button class="chip sel" data-type="interviews">Interview style</button>
+          </div>
+
+          <div class="status" id="research-error"></div>
+          <button class="btn-primary full" id="research-btn">Generate company brief</button>
+        </aside>
+
+        <section class="content">
+          <div class="output-topline">
+            <div>
+              <p class="eyebrow">Company intelligence</p>
+              <h2>See the story behind the logo</h2>
+            </div>
+            <button class="btn-secondary" data-copy-target="research-output">Copy output</button>
+          </div>
+          <div class="loading hidden" id="research-loading">
+            <div class="spinner"></div>
+            <p>Researching the company and stitching together a brief…</p>
+          </div>
+          <div class="output empty" id="research-output">
+            <div class="empty-state">
+              <div class="empty-icon">🏢</div>
+              <h3>Begin with company context</h3>
+              <p>Enter a company and target role, then generate a structured brief you can use across the rest of your application workflow.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page" id="page-prep">
+      <div class="page-grid">
+        <aside class="sidebar">
+          <div class="card">
+            <h2>Interview prep</h2>
+            <p>Generate common company-specific questions with guidance, sample response openings, and what the interviewer is really testing.</p>
+          </div>
+
+          <div class="card fields-stack">
+            <div>
+              <label class="field-label" for="prep-count">Question count</label>
+              <select id="prep-count">
+                <option value="5">5 questions</option>
+                <option value="8">8 questions</option>
+                <option value="10" selected>10 questions</option>
+                <option value="15">15 questions</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="prep-focus">Focus area</label>
+              <textarea id="prep-focus" rows="4" placeholder="e.g. system design, leadership, data structures, product sense"></textarea>
+            </div>
+          </div>
+
+          <div class="chip-group" id="prep-types">
+            <button class="chip sel" data-type="behavioral">Behavioral</button>
+            <button class="chip sel" data-type="technical">Technical</button>
+            <button class="chip sel" data-type="situational">Situational</button>
+            <button class="chip sel" data-type="cultural">Culture fit</button>
+          </div>
+
+          <div class="status" id="prep-error"></div>
+          <button class="btn-primary full" id="prep-btn">Generate questions</button>
+        </aside>
+
+        <section class="content">
+          <div class="output-topline">
+            <div>
+              <p class="eyebrow">Interview intelligence</p>
+              <h2>Questions that actually come up</h2>
+            </div>
+            <button class="btn-secondary" data-copy-target="prep-output">Copy output</button>
+          </div>
+          <div class="loading hidden" id="prep-loading">
+            <div class="spinner"></div>
+            <p>Building role-specific interview practice set…</p>
+          </div>
+          <div class="output empty" id="prep-output">
+            <div class="empty-state">
+              <div class="empty-icon">🎯</div>
+              <h3>Practice with purpose</h3>
+              <p>Use your company brief to generate targeted questions and answer cues that are specific enough to be useful, not generic wallpaper.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page" id="page-resume">
+      <div class="page-grid">
+        <aside class="sidebar">
+          <div class="card">
+            <h2>Resume tailor</h2>
+            <p>Paste your resume and a job description to rewrite bullets, generate a cover letter, and surface ATS keywords.</p>
+          </div>
+
+          <div class="card fields-stack">
+            <div>
+              <label class="field-label" for="resume-mode">Output mode</label>
+              <select id="resume-mode">
+                <option value="bullets">Tailored bullet points</option>
+                <option value="full">Full resume rewrite</option>
+                <option value="cover">Cover letter</option>
+                <option value="all">Everything</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="resume-input">Your resume</label>
+              <textarea id="resume-input" rows="9" placeholder="Paste your resume text here..."></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="job-input">Job description</label>
+              <textarea id="job-input" rows="7" placeholder="Paste the full job description here..."></textarea>
+            </div>
+          </div>
+
+          <div class="status" id="resume-error"></div>
+          <button class="btn-primary full" id="resume-btn">Tailor resume</button>
+        </aside>
+
+        <section class="content">
+          <div class="output-topline">
+            <div>
+              <p class="eyebrow">ATS optimization</p>
+              <h2>Make the role see you faster</h2>
+            </div>
+            <button class="btn-secondary" data-copy-target="resume-output">Copy output</button>
+          </div>
+          <div class="loading hidden" id="resume-loading">
+            <div class="spinner"></div>
+            <p>Rewriting resume language for the role and company…</p>
+          </div>
+          <div class="output empty" id="resume-output">
+            <div class="empty-state">
+              <div class="empty-icon">📄</div>
+              <h3>Start from the job description</h3>
+              <p>Let the platform reframe your experience using the employer’s language, while keeping the meaning true to what you’ve actually done.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page" id="page-jobs">
+      <div class="page-grid">
+        <aside class="sidebar">
+          <div class="card">
+            <h2>Job finder</h2>
+            <p>Surface realistic opportunities and generate search links that help you move from discovery to application in fewer clicks.</p>
+          </div>
+
+          <div class="card fields-stack">
+            <div>
+              <label class="field-label" for="job-skills">Key skills</label>
+              <textarea id="job-skills" rows="5" placeholder="e.g. React, Python, SQL, product sense, leadership"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="job-level">Experience level</label>
+              <select id="job-level">
+                <option value="entry">Entry / Fresher</option>
+                <option value="junior">Junior</option>
+                <option value="mid" selected>Mid-level</option>
+                <option value="senior">Senior</option>
+                <option value="lead">Lead / Manager</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chip-group" id="job-work-types">
+            <button class="chip sel" data-work="remote">Remote</button>
+            <button class="chip sel" data-work="hybrid">Hybrid</button>
+            <button class="chip sel" data-work="onsite">On-site</button>
+          </div>
+
+          <div class="status" id="job-error"></div>
+          <button class="btn-primary full" id="job-btn">Find jobs</button>
+          <div style="margin-top:12px;">
+            <h4 style="margin:0 0 8px;">Saved jobs</h4>
+            <div id="saved-jobs-list" class="result-list">
+              <div class="item-card small-copy">No saved jobs yet.</div>
+            </div>
+            <div style="margin-top:8px;">
+              <button id="open-cloud-modal" class="btn-secondary btn-small">Cloud sync</button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="content">
+          <div class="output-topline">
+            <div>
+              <p class="eyebrow">Opportunity search</p>
+              <h2>Find roles worth applying to</h2>
+            </div>
+            <button class="btn-secondary" data-copy-target="job-output">Copy output</button>
+          </div>
+          <div class="loading hidden" id="job-loading">
+            <div class="spinner"></div>
+            <p>Searching the job market and compiling a match list…</p>
+          </div>
+          <div class="output empty" id="job-output">
+            <div class="empty-state">
+              <div class="empty-icon">🔎</div>
+              <h3>Search with intent</h3>
+              <p>Use role, location, and skill context to generate targeted opportunities, search links, and application guidance.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <div class="modal-overlay" id="cloud-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+      <button class="modal-close" aria-label="Close" id="close-cloud-modal">×</button>
+      <p class="eyebrow">Cloud sync</p>
+      <h2 id="cloud-modal-title">Enable cloud sync (optional)</h2>
+      <p class="modal-copy">Provide an endpoint and token for encrypted sync of your local memory. If you don't have a backend yet, leave this empty.</p>
+      <div class="modal-row">
+        <input id="cloud-url-input" type="text" placeholder="https://api.example.com/sync" />
+        <input id="cloud-token-input" type="password" placeholder="Bearer token (optional)" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+        <button class="btn-secondary btn-small" id="disable-cloud">Disable</button>
+        <button class="btn-primary btn-small" id="save-cloud-btn">Save & sync</button>
+      </div>
+      <p class="modal-hint">This client will attempt a POST to the URL with your memory when you click Save & sync. No cloud data is sent unless you explicitly save.</p>
+    </div>
+  </div>
+</body>
+</html>
